@@ -1,0 +1,15 @@
+[
+  {"question": "How long does a normal stay on the station last?", "evidence": "21 days", "answer_contains": "21"},
+  {"question": "What is the combined output of the tidal turbines?", "evidence": "2.4 megawatts", "answer_contains": "2.4"},
+  {"question": "How quickly does the diesel generator kick in if everything else fails?", "evidence": "within 40 seconds", "answer_contains": "40"},
+  {"question": "How much drinking water does the desalination system make daily?", "evidence": "90 cubic metres per day", "answer_contains": "90"},
+  {"question": "At what carbon dioxide level does the alarm go off?", "evidence": "reaches 0.12 percent", "answer_contains": "0.12"},
+  {"question": "In what sea conditions does the microwave link to the mainland work?", "evidence": "under 3.5 metres", "answer_contains": "3.5"},
+  {"question": "Who heads the whale-song recording programme?", "evidence": "Dr. Imara Voss", "answer_contains": "Voss"},
+  {"question": "How much carbon did the kelp farm absorb last season?", "evidence": "412 tonnes", "answer_contains": "412"},
+  {"question": "How many people can the lifeboats carry in total?", "evidence": "total lifeboat capacity of 48", "answer_contains": "48"},
+  {"question": "How often does the supply ship arrive?", "evidence": "every second Thursday", "answer_contains": "Thursday"},
+  {"question": "What is the maximum wind speed for a helicopter evacuation?", "evidence": "below 35 knots", "answer_contains": "35"},
+  {"question": "When are quiet hours on the station?", "evidence": "22:30 to 06:00", "answer_contains": "22:30"},
+  {"question": "What is the Wi-Fi password for the crew lounge?", "evidence": null, "answer_contains": null, "unanswerable": true}
+]

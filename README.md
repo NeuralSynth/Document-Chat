@@ -1,33 +1,60 @@
-# NotebookLM Clone — RAG Document Chat
+# Document Chat — a RAG pipeline with citations
 
-A full RAG pipeline that lets you upload documents and have a grounded conversation with them. Built for SST Assignment 03.
+Upload PDFs, text or Markdown and chat with them. Answers are streamed, grounded in the retrieved passages, and cite the source file and page. Retrieval is self-correcting (CRAG): irrelevant chunks are filtered out and weak queries are rewritten and retried.
+
+<!-- TODO: add docs/screenshot.png (chat UI with citations) and uncomment:
+![Chat with citations](docs/screenshot.png)
+-->
 
 ## Stack
 
-| Layer      | Technology                      |
-|------------|---------------------------------|
-| Frontend   | React + Vite                    |
-| Backend    | FastAPI (Python)                |
-| Embeddings | OpenAI `text-embedding-3-large` |
-| Vector DB  | Qdrant Cloud                    |
-| LLM        | Gemini 1.5 Flash (streamed)     |
-| Infra      | Docker + Docker Compose         |
+| Layer      | Technology                                                              |
+|------------|-------------------------------------------------------------------------|
+| Frontend   | React + Vite                                                            |
+| Backend    | FastAPI (Python)                                                        |
+| Embeddings | Configurable (`EMBEDDING_MODEL`, default Gemini `text-embedding-004`)   |
+| Vector DB  | Qdrant Cloud                                                            |
+| LLM        | Configurable (`LLM_MODEL`, default `gemini-2.5-flash`), streamed        |
+| Infra      | Docker + Docker Compose                                                 |
+
+LLM and embeddings go through the OpenAI-compatible SDK, so any provider that exposes that API works by setting `API_BASE_URL`, `LLM_MODEL` and `EMBEDDING_MODEL` (Gemini, OpenAI, or a local Ollama — see `backend/.env.example`). If you change the embedding model, set `VECTOR_DIM` to match and re-ingest.
 
 ## RAG Pipeline
 
 ```
-PDF/TXT upload
+PDF/TXT/MD upload
     → parse (PyMuPDF / UTF-8 decode)
     → chunk  (fixed-size 2000 chars, 200 char overlap, sentence-boundary snapping)
-    → embed  (OpenAI text-embedding-3-large → 3072-dim vectors)
-    → store  (Qdrant Cloud, cosine similarity, doc_id metadata)
+    → embed  (configured embedding model, batched)
+    → store  (Qdrant, cosine similarity, doc_id metadata)
 
 User query
     → embed query (same model)
     → retrieve top-6 chunks (cosine search, optionally filtered by doc_id)
+    → grade each chunk for relevance (CRAG); if none pass, rewrite the query and retry once
     → build context (source + page citations)
-    → generate (Gemini 1.5 Flash, strict grounding prompt, streamed SSE)
+    → generate (strict grounding prompt, streamed SSE)
 ```
+
+CRAG can be turned off with `ENABLE_CRAG=false`; `MAX_REWRITE_ATTEMPTS` controls retries.
+
+## Evaluation
+
+`backend/eval/` contains a small harness that measures **retrieval hit-rate** and **latency** against a fixed Q&A set (12 answerable questions + 1 unanswerable) over a synthetic document, so the model can't answer from prior knowledge.
+
+```bash
+cd backend
+python -m eval.run_eval                 # retrieval + generation
+python -m eval.run_eval --no-generate   # retrieval only (no LLM calls)
+```
+
+- **hit@k / MRR** — a hit means one of the top-k retrieved chunks contains the gold evidence string.
+- **Answer check** — the generated answer contains the key fact; the unanswerable question must be declined.
+- **Latency** — p50/p95 for query embedding, vector search, time-to-first-token and end-to-end (includes CRAG grading calls).
+
+The eval uses 500-char chunks by default (so top-6 isn't simply "the whole document"); pass `--corpus` / `--qa` to evaluate your own documents. Results are written to `backend/eval/results.json`.
+
+<!-- TODO: paste results table from `python -m eval.run_eval` here (model, chunk size, hit@1/3/6, MRR, p50/p95 latency). -->
 
 ### Chunking Strategy
 
@@ -61,8 +88,7 @@ To ensure a stable and transparent document management experience, the deletion 
 
 ### Prerequisites
 - Docker & Docker Compose
-- OpenAI API key
-- Gemini API key ([aistudio.google.com](https://aistudio.google.com))
+- An API key for an OpenAI-compatible provider (default: Gemini, [aistudio.google.com](https://aistudio.google.com))
 - Qdrant Cloud account ([cloud.qdrant.io](https://cloud.qdrant.io)) — free tier is sufficient
 
 ### Run (Docker — Production)
@@ -111,7 +137,7 @@ npm run dev   # runs on :3000, proxies /api to :8000
 ### Production Checklist
 - [ ] Set `ALLOWED_ORIGINS` to your Vercel URL in backend env vars
 - [ ] Set `VITE_API_URL` to your Render backend URL in Vercel env vars
-- [ ] Verify all 4 API keys are set
+- [ ] Verify `API_KEY`, `QDRANT_URL` and `QDRANT_API_KEY` are set
 - [ ] Test `docker compose up --build` end-to-end before deploying
 
 ## Project Structure
@@ -138,6 +164,7 @@ notebooklm-clone/
 │   │   │   └── vector_store.py   # Qdrant abstraction
 │   │   └── schemas/
 │   │       └── models.py         # Pydantic request/response models
+│   ├── eval/                     # Retrieval hit-rate + latency harness
 │   ├── requirements.txt
 │   ├── Dockerfile
 │   └── .env.example

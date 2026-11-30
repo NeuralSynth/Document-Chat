@@ -47,7 +47,7 @@ class Settings(BaseSettings):
 
     # ── RAG ───────────────────────────────────────────────────────────
     TOP_K: int = 6               # chunks to retrieve per query
-    LLM_MODEL: str = "gemini-1.5-flash"
+    LLM_MODEL: str = "gemini-2.5-flash"  # any chat model served by API_BASE_URL
     ENABLE_CRAG: bool = True     # enable corrective RAG grading/fallback
     MAX_REWRITE_ATTEMPTS: int = 1 # query rewriting limit
 
